@@ -1,0 +1,56 @@
+
+name: Gerar APK - Lamina do Horizonte
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Lamina_do_Horizonte_v20.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java e Node
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Preparar jogo
+        run: |
+          mkdir www
+          unzip -o Lamina_do_Horizonte_v20.zip -d www
+          if [ -f www/Lamina_do_Horizonte_v20.html ]; then
+            mv www/Lamina_do_Horizonte_v20.html www/index.html
+          fi
+
+      - name: Criar aplicativo Android
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/android
+          npm install -D @capacitor/cli
+          npx cap init "Lâmina do Horizonte" com.gustavo.laminahorizonte --web-dir=www
+          npx cap add android
+          npx cap sync android
+
+      - name: Compilar APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lamina-do-Horizonte-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
